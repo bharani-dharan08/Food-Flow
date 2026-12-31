@@ -1,0 +1,6 @@
+{
+  "name": "FoodFlow Intelligence",
+  "description": "AI-powered hyperlocal food delivery and restaurant operations intelligence platform with PriceLock transparent pricing, KitchenSync preparation-aware ETAs, Meal OS, Neighbourhood Food Pool, ProfitPilot, RescueWindow, and TrustTrace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

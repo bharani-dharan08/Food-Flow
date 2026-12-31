@@ -1,0 +1,329 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User account profile and role assignment (PII strictly isolated to owner and admin).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "role": { "type": "string", "enum": ["customer", "restaurant", "delivery", "admin"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "neighbourhood": { "type": "string", "maxLength": 120 },
+        "dietaryPreferences": { "type": "array", "maxLength": 10 },
+        "allergensToAvoid": { "type": "array", "maxLength": 10 },
+        "restaurantId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "status", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Explicit administrator privilege registry document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "Hyperlocal restaurant partner storefront, fees, and operational configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "cuisine": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "neighbourhood": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "approved", "paused", "suspended"] },
+        "isOpen": { "type": "boolean" },
+        "basePrepMinutes": { "type": "integer" },
+        "openOrderCount": { "type": "integer" },
+        "deliveryFeePaise": { "type": "integer" },
+        "packagingFeePaise": { "type": "integer" },
+        "minOrderPaise": { "type": "integer" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "name", "cuisine", "neighbourhood", "status", "isOpen", "basePrepMinutes", "deliveryFeePaise", "packagingFeePaise", "minOrderPaise", "createdAt", "updatedAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Restaurant dish with price in paise, complexity, stock, dietary info, and cost assumptions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantOwnerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 500 },
+        "pricePaise": { "type": "integer" },
+        "isAvailable": { "type": "boolean" },
+        "stockCount": { "type": "integer" },
+        "prepComplexityMinutes": { "type": "integer" },
+        "dietaryType": { "type": "string", "enum": ["veg", "vegan", "non-veg", "eggetarian"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "restaurantOwnerUid", "name", "category", "pricePaise", "isAvailable", "stockCount", "dietaryType", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer meal order with PriceLock snapshot and KitchenSync lifecycle state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "idempotencyKey": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantOwnerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deliveryPartnerUid": { "type": "string", "maxLength": 128 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING_CONFIRMATION",
+            "ACCEPTED",
+            "PREPARING",
+            "READY_FOR_PICKUP",
+            "PICKED_UP",
+            "IN_TRANSIT",
+            "DELIVERED",
+            "REJECTED",
+            "CANCELLED",
+            "DELIVERY_FAILED",
+            "REFUND_PENDING",
+            "REFUNDED"
+          ]
+        },
+        "paymentStatus": { "type": "string", "enum": ["PILOT_UNPAID", "PILOT_SIMULATED_PAID", "REFUND_PENDING", "REFUNDED"] },
+        "totalPaise": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "idempotencyKey", "customerUid", "restaurantId", "restaurantOwnerUid", "status", "paymentStatus", "totalPaise", "createdAt", "updatedAt"]
+    },
+    "OrderEvent": {
+      "title": "OrderEvent",
+      "description": "Immutable milestone event for KitchenSync order timeline.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorRole": { "type": "string", "enum": ["customer", "restaurant", "delivery", "admin", "system"] },
+        "fromStatus": { "type": "string", "maxLength": 40 },
+        "toStatus": { "type": "string", "maxLength": 40 },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "actorUid", "actorRole", "toStatus", "createdAt"]
+    },
+    "DeliveryAssignment": {
+      "title": "DeliveryAssignment",
+      "description": "Delivery task assigned to an eligible partner once restaurant is ready.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantOwnerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deliveryPartnerUid": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["OPEN", "ACCEPTED", "PICKED_UP", "IN_TRANSIT", "DELIVERED", "EXCEPTION"] },
+        "payoutPaise": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "restaurantId", "restaurantOwnerUid", "status", "payoutPaise", "updatedAt"]
+    },
+    "GroupOrder": {
+      "title": "GroupOrder",
+      "description": "Neighbourhood Food Pool shared delivery group.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "inviteCode": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "neighbourhood": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["OPEN", "LOCKED", "ORDERED", "CANCELLED"] },
+        "cutoffAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "hostUid", "restaurantId", "inviteCode", "neighbourhood", "status", "cutoffAt", "createdAt"]
+    },
+    "GroupOrderMember": {
+      "title": "GroupOrderMember",
+      "description": "Participant selection in a Neighbourhood Food Pool (address PII isolated).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "itemCount": { "type": "integer" },
+        "subtotalPaise": { "type": "integer" },
+        "confirmed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "itemCount", "subtotalPaise", "confirmed", "updatedAt"]
+    },
+    "MealPlan": {
+      "title": "MealPlan",
+      "description": "Meal OS budget-aware personal meal plan owned by customer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "dailyBudgetPaise": { "type": "integer" },
+        "estimatedTotalPaise": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "customerUid", "title", "dailyBudgetPaise", "estimatedTotalPaise", "updatedAt"]
+    },
+    "SurplusListing": {
+      "title": "SurplusListing",
+      "description": "RescueWindow surplus meal listing with atomic quantity and expiry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantOwnerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mealName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "quantityAvailable": { "type": "integer" },
+        "discountedPricePaise": { "type": "integer" },
+        "originalPricePaise": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SOLD_OUT", "EXPIRED", "REMOVED"] },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "restaurantOwnerUid", "mealName", "quantityAvailable", "discountedPricePaise", "originalPricePaise", "status", "expiresAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "TrustTrace order-specific support report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["MISSING_ITEMS", "INCORRECT_ITEMS", "DAMAGED_PACKAGING", "LATE_DELIVERY", "RESTAURANT_CANCELLATION", "PAYMENT_OR_REFUND", "OTHER"] },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["OPEN", "IN_REVIEW", "ESCALATED", "RESOLVED", "CLOSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "customerUid", "category", "description", "status", "createdAt", "updatedAt"]
+    },
+    "RefundRequest": {
+      "title": "RefundRequest",
+      "description": "Refund request linked to an order and verified against policy rules.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amountPaise": { "type": "integer" },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["PENDING_REVIEW", "APPROVED_AWAITING_PROVIDER", "REJECTED", "ESCALATED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "customerUid", "amountPaise", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Admin-managed platform configuration and operational rules.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pilotAreaName": { "type": "string", "maxLength": 120 },
+        "platformFeePaise": { "type": "integer" },
+        "gstRatePercent": { "type": "number" },
+        "demoModeBannerEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "pilotAreaName", "platformFeePaise", "gstRatePercent", "demoModeBannerEnabled", "updatedAt"]
+    },
+    "AuditEvent": {
+      "title": "AuditEvent",
+      "description": "Immutable administrative and security audit trail event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "targetPath": { "type": "string", "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "action", "targetPath", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles and role assignments (private to owner and admin)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Protected admin privileges table."
+    },
+    "/restaurants/{restaurantId}": {
+      "schema": { "$ref": "#/entities/Restaurant" },
+      "description": "Restaurant partner profiles and operational settings."
+    },
+    "/menus/{menuId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Menu catalog items keyed by restaurant."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders with PriceLock snapshots and KitchenSync status."
+    },
+    "/orders/{orderId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/OrderEvent" },
+      "description": "Immutable order milestone timeline."
+    },
+    "/deliveryAssignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/DeliveryAssignment" },
+      "description": "Delivery partner assignments."
+    },
+    "/groupOrders/{groupId}": {
+      "schema": { "$ref": "#/entities/GroupOrder" },
+      "description": "Neighbourhood Food Pool shared delivery groups."
+    },
+    "/groupOrders/{groupId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/GroupOrderMember" },
+      "description": "Individual member item selections inside a shared group."
+    },
+    "/mealPlans/{planId}": {
+      "schema": { "$ref": "#/entities/MealPlan" },
+      "description": "Saved Meal OS personal meal plans."
+    },
+    "/surplusListings/{listingId}": {
+      "schema": { "$ref": "#/entities/SurplusListing" },
+      "description": "RescueWindow surplus meal listings."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "TrustTrace order support reports."
+    },
+    "/refundRequests/{refundId}": {
+      "schema": { "$ref": "#/entities/RefundRequest" },
+      "description": "Customer refund requests and review state."
+    },
+    "/platformSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Platform rules and operational settings."
+    },
+    "/auditEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AuditEvent" },
+      "description": "Immutable audit log for sensitive changes."
+    }
+  }
+}
